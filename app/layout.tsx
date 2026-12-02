@@ -17,9 +17,6 @@ export const metadata: Metadata = {
     template: `%s - ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  icons: {
-    icon: "/rabbit.png",
-  },
 };
 
 export const viewport: Viewport = {
@@ -45,11 +42,11 @@ export default function RootLayout({
           )}
         >
           <Providers themeProps={{ attribute: "class", defaultTheme: "dark" }}>
-            <div className="relative flex flex-col h-screen">
+            <div className="relative flex flex-col min-h-screen">
               <Navbar />
-              <div className="flex flex-grow">
+              <div className="flex flex-1">
                 <Sidebar />
-                <main className="w-full flex-grow">{children}</main>
+                <main className="flex-1 min-w-0">{children}</main>
               </div>
               <Divider />
               <Footer />

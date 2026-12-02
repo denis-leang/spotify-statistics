@@ -5,6 +5,7 @@ import {
   DropdownMenu,
   DropdownItem,
   Button,
+  SharedSelection,
 } from "@heroui/react";
 
 import { ChevronDownIcon } from "../icons/general-icons";
@@ -16,62 +17,51 @@ interface DropdownItemProps {
 
 interface PeriodDropdownProps {
   items: DropdownItemProps[];
-  onSelectionChange?: (key: string) => void;
+  selectedKey: string;
+  onSelectionChange: (key: string) => void;
 }
 
 export default function PeriodDropdown({
   items,
+  selectedKey,
   onSelectionChange,
 }: PeriodDropdownProps) {
-  const [selectedKeys, setSelectedKeys] = React.useState(
-    new Set([items[0]?.key || ""]),
-  );
+  const selectedLabel =
+    items.find((item) => item.key === selectedKey)?.label ?? selectedKey;
 
-  const selectedValue = React.useMemo(() => {
-    if (selectedKeys.size === 0) return "";
+  const handleSelectionChange = (keys: SharedSelection) => {
+    const [key] = Array.from(keys);
 
-    return Array.from(selectedKeys)
-      .map((key) => items.find((item) => item.key === key)?.label || "")
-      .join(", ");
-  }, [selectedKeys, items]);
-
-  const handleSelectionChange = (keys: any) => {
-    const key = keys.anchorKey || "";
-
-    setSelectedKeys(new Set(keys));
-    if (onSelectionChange) {
-      onSelectionChange(key);
-    }
+    if (key !== undefined) onSelectionChange(String(key));
   };
 
   return (
-    <Dropdown
-      classNames={{
-        content: "bg-primary-400",
-      }}
-    >
+    <Dropdown classNames={{ content: "bg-primary-400" }}>
       <DropdownTrigger>
         <Button
-          className="capitalize bg-primary-500 border-primary-400 hover:bg-primary-300 text-foreground"
+          className="bg-primary-500 border-primary-400 hover:bg-primary-300 text-foreground"
           endContent={<ChevronDownIcon className="text-small" />}
           size="lg"
           variant="bordered"
         >
-          {selectedValue}
+          {selectedLabel}
         </Button>
       </DropdownTrigger>
       <DropdownMenu
         disallowEmptySelection
-        selectedKeys={selectedKeys}
+        aria-label="Select a period"
+        className="max-h-80 overflow-y-auto"
+        items={items}
+        selectedKeys={new Set([selectedKey])}
         selectionMode="single"
         variant="bordered"
         onSelectionChange={handleSelectionChange}
       >
-        {items.map((item) => (
+        {(item) => (
           <DropdownItem key={item.key} className="hover:bg-primary-500">
             {item.label}
           </DropdownItem>
-        ))}
+        )}
       </DropdownMenu>
     </Dropdown>
   );

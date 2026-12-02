@@ -6,10 +6,12 @@ import { Card, CardHeader, CardBody, Divider, Spinner } from "@heroui/react";
 import BreakdownHorizontalBarChart from "../charts/breakdown-horizontal-barchart";
 import BreakdownVerticalBarChart from "../charts/breakdown-vertical-barchart";
 
+import { ChartPoint } from "@/utils/chart-data-processing";
+
 interface TrendsAverageCardProps {
   title: string;
   chartType: "horizontal" | "vertical";
-  data: any;
+  data: ChartPoint[];
   xAxisLabel: string;
   xTicks?: string[];
   yAxisLabel: string;
@@ -36,7 +38,7 @@ export function TrendsAverageCard({
       </CardHeader>
       <Divider />
       <CardBody className="p-0">
-        <div className="w-full h-[350px] pt-6 flex items-center justify-center">
+        <div className="w-full h-[300px] pt-6 flex items-center justify-center">
           {isLoading ? (
             <Spinner color="white" />
           ) : chartType === "horizontal" ? (

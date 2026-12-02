@@ -3,15 +3,15 @@
 import React from "react";
 import { Tabs, Tab, Spinner } from "@heroui/react";
 
-interface TabContentProps {
+export interface ActivityTab {
   key: string;
   title: string;
   isLoading: boolean;
   content: React.ReactNode;
 }
 
-interface ActivityTopTabsProps {
-  tabs: TabContentProps[];
+interface ActivityTabsProps {
+  tabs: ActivityTab[];
   className?: string;
   contentClassName?: string;
 }
@@ -20,7 +20,7 @@ export function ActivityTabs({
   tabs,
   className,
   contentClassName,
-}: ActivityTopTabsProps) {
+}: ActivityTabsProps) {
   return (
     <Tabs
       fullWidth
@@ -39,7 +39,7 @@ export function ActivityTabs({
             </div>
           }
         >
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center min-h-24">
             {tab.isLoading ? (
               <Spinner color="white" />
             ) : (

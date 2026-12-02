@@ -1,37 +1,49 @@
-export const getCurrentDateInfo = () => {
-  const currentDate = new Date();
+const pad = (value: number) => String(value).padStart(2, "0");
 
-  // Current date information
-  const year = currentDate.getFullYear();
-  const previousYear = year - 1;
-  const month = currentDate.getMonth() + 1;
-  const previousMonth = month === 1 ? 12 : month - 1;
-  const previousYearBasedOnMonth = month === 1 ? year - 1 : year;
-  const day = currentDate.getDate();
-  const formattedDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+export function toDateKey(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
-  // Previous date information
-  const previousDate = new Date(currentDate);
+export function parseDateKey(dateKey: string): Date {
+  const [year, month, day] = dateKey.split("-").map(Number);
 
-  previousDate.setDate(currentDate.getDate() - 1);
-  const previousDay = previousDate.getDate();
-  const previousFormattedDate = `${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, "0")}-${String(previousDay).padStart(2, "0")}`;
+  return new Date(year, month - 1, day);
+}
 
-  // Last week's date information
-  const lastWeekDate = new Date(currentDate);
+export function formatDateTime(date: Date): string {
+  return `${toDateKey(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
 
-  lastWeekDate.setDate(currentDate.getDate() - 7);
-  const lastWeekDay = lastWeekDate.getDate();
-  const lastWeekFormattedDate = `${lastWeekDate.getFullYear()}-${String(lastWeekDate.getMonth() + 1).padStart(2, "0")}-${String(lastWeekDay).padStart(2, "0")}`;
+export function addDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
 
-  return {
-    year,
-    month,
-    formattedDate,
-    previousYear,
-    previousMonth,
-    previousYearBasedOnMonth,
-    previousFormattedDate,
-    lastWeekFormattedDate,
-  };
-};
+export function getMondayBasedWeekday(date: Date): number {
+  return (date.getDay() + 6) % 7;
+}
+
+export function startOfWeek(date: Date): Date {
+  return addDays(date, -getMondayBasedWeekday(date));
+}
+
+export function getDaysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
+}
+
+export function getDaysInYear(year: number): number {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365;
+}
+
+export function getDayOfYearIndex(date: Date): number {
+  const startOfYear = new Date(date.getFullYear(), 0, 1);
+  const startOfDate = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
+
+  // Rounding absorbs the one-hour daylight saving shift.
+  return Math.round(
+    (startOfDate.getTime() - startOfYear.getTime()) / 86_400_000,
+  );
+}

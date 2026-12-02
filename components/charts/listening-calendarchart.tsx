@@ -19,8 +19,8 @@ export default function ListeningCalendarChart({
 }: ListeningCalendarChartProps) {
   const { theme } = useTheme();
 
-  const fromDate = `${year}-01-02`;
-  const toDate = `${year}-12-31`;
+  const fromDate = new Date(year, 0, 1);
+  const toDate = new Date(year, 11, 31);
 
   return (
     <div className={`${className}`}>

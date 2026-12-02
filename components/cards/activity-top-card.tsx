@@ -3,18 +3,14 @@
 import React from "react";
 import { Card, CardHeader, CardBody, Divider } from "@heroui/react";
 
-import { ActivityTabs } from "../tabs/activity-tabs";
+import { ActivityTabs, ActivityTab } from "../tabs/activity-tabs";
 
-interface TabContentProps {
-  key: string;
-  title: string;
-  isLoading: boolean;
-  content: React.ReactNode;
-}
+import { ArtistAggregate, TrackAggregate } from "@/types/music";
+import { secondsToString } from "@/utils/time-processing";
 
 interface ActivityTopCardProps {
   title: string;
-  tabs: TabContentProps[];
+  tabs: ActivityTab[];
 }
 
 export function ActivityTopCard({ title, tabs }: ActivityTopCardProps) {
@@ -26,10 +22,65 @@ export function ActivityTopCard({ title, tabs }: ActivityTopCardProps) {
       <Divider />
       <CardBody className="p-0">
         <ActivityTabs
-          contentClassName="flex w-[75%] items-center justify-center"
+          contentClassName="flex w-full items-center justify-center p-4"
           tabs={tabs}
         />
       </CardBody>
     </Card>
+  );
+}
+
+interface DetailRow {
+  label: string;
+  value: string;
+}
+
+function DetailList({ rows }: { rows: DetailRow[] }) {
+  return (
+    <ul className="list-disc pl-4 break-words">
+      {rows.map((row) => (
+        <li key={row.label}>
+          <strong>{row.label}:</strong> {row.value}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function TopArtistDetails({
+  artist,
+}: {
+  artist: ArtistAggregate | null;
+}) {
+  if (!artist) return <p>No top artist available</p>;
+
+  return (
+    <DetailList
+      rows={[
+        { label: "Artist", value: artist.artist_name },
+        {
+          label: "Total Duration",
+          value: secondsToString(artist.total_duration),
+        },
+      ]}
+    />
+  );
+}
+
+export function TopTrackDetails({ track }: { track: TrackAggregate | null }) {
+  if (!track) return <p>No top track available</p>;
+
+  return (
+    <DetailList
+      rows={[
+        { label: "Track", value: track.track_name },
+        { label: "Artist", value: track.artist_name },
+        { label: "Album", value: track.album_name },
+        {
+          label: "Total Duration",
+          value: secondsToString(track.total_duration),
+        },
+      ]}
+    />
   );
 }

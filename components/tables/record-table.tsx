@@ -71,12 +71,13 @@ export function RecordTable({
         ))}
       </TableHeader>
       <TableBody
+        emptyContent={isLoading ? " " : "No plays in this period"}
         isLoading={isLoading}
         items={data}
         loadingContent={<Spinner color="white" />}
       >
         {(item) => (
-          <TableRow key={item.id || item[columns[0].key]}>
+          <TableRow key={item.id ?? item[columns[0].key]}>
             {columns.map((column) => (
               <TableCell key={column.key}>{item[column.key]}</TableCell>
             ))}

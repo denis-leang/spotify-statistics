@@ -3,21 +3,17 @@
 import React from "react";
 import { Card, CardHeader, CardBody, Divider } from "@heroui/react";
 
-import { ActivityTabs } from "../tabs/activity-tabs";
+import { ActivityTabs, ActivityTab } from "../tabs/activity-tabs";
 
-interface TabContentProps {
-  key: string;
+interface ActivityBreakdownCardProps {
   title: string;
-  isLoading: boolean;
-  content: React.ReactNode;
+  tabs: ActivityTab[];
 }
 
-interface ActivityTopCardProps {
-  title: string;
-  tabs: TabContentProps[];
-}
-
-export function ActivityBreakdownCard({ title, tabs }: ActivityTopCardProps) {
+export function ActivityBreakdownCard({
+  title,
+  tabs,
+}: ActivityBreakdownCardProps) {
   return (
     <Card className="flex-1 bg-primary-500 border-primary-400 border-2">
       <CardHeader className="flex bg-primary-700">

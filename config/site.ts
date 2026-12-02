@@ -3,6 +3,7 @@ export type SiteConfig = typeof siteConfig;
 export const siteConfig = {
   name: "denis-leang",
   description: "Denis's personal website!",
+  homePath: "/activity",
   navItems: [
     {
       label: "Home",

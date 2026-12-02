@@ -2,52 +2,29 @@ import React from "react";
 import { Card, CardBody, CardHeader, Divider, Spinner } from "@heroui/react";
 import clsx from "clsx";
 
-import { secondsToString } from "@/utils/time-processing";
-
-interface StatCardProps {
+interface ActivityCountCardProps {
   title: string;
   currentValue: number;
   previousValue: number;
-  isNumeric: boolean;
+  comparisonLabel: string;
   isLoading: boolean;
-  selectedPeriod: string;
+  formatValue?: (value: number) => string;
 }
 
 export function ActivityCountCard({
   title,
   currentValue,
   previousValue,
-  isNumeric,
+  comparisonLabel,
   isLoading,
-  selectedPeriod,
-}: StatCardProps) {
-  const processSelectedPeriod = (period: string): string => {
-    if (period === "today") return "yesterday";
+  formatValue = String,
+}: ActivityCountCardProps) {
+  const difference = currentValue - previousValue;
 
-    return period.replace(/_/g, " ");
-  };
-
-  const processedPeriod = processSelectedPeriod(selectedPeriod);
-
-  let differenceText: string;
-  let formattedValue: number | string;
-
-  if (isNumeric) {
-    formattedValue = Math.abs(previousValue - currentValue);
-
-    if (previousValue > currentValue) {
-      differenceText = `less than ${processedPeriod}`;
-    } else {
-      differenceText = `more than ${processedPeriod}`;
-    }
-  } else {
-    formattedValue = secondsToString(Math.abs(previousValue - currentValue));
-    if (previousValue > currentValue) {
-      differenceText = `less than ${processedPeriod}`;
-    } else {
-      differenceText = `more than ${processedPeriod}`;
-    }
-  }
+  const comparisonText =
+    difference === 0
+      ? `same as ${comparisonLabel}`
+      : `${formatValue(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than ${comparisonLabel}`;
 
   return (
     <Card className="flex-1 bg-primary-500 border-primary-400 border-2">
@@ -55,37 +32,20 @@ export function ActivityCountCard({
         <p className="font-semibold">{title}</p>
       </CardHeader>
       <Divider />
-      <CardBody className="flex justify-center items-center">
+      <CardBody className="flex justify-center items-center min-h-16">
         {isLoading ? (
           <Spinner color="white" />
-        ) : isNumeric ? (
-          <div className="flex flex-row justify-between w-full">
-            <p className="text-left">{currentValue}</p>
-            <p
-              className={clsx(
-                "text-right italic",
-                previousValue > currentValue
-                  ? "text-danger-400"
-                  : "text-success-400",
-              )}
-            >
-              ({formattedValue} {differenceText})
-            </p>
-          </div>
         ) : (
-          <div className="flex flex-row justify-between w-full">
-            <p className="text-left">
-              {secondsToString(currentValue) || "00h00m00s"}
-            </p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 w-full">
+            <p className="text-lg font-semibold">{formatValue(currentValue)}</p>
             <p
               className={clsx(
-                "text-right italic",
-                previousValue > currentValue
-                  ? "text-danger-400"
-                  : "text-success-400",
+                "text-sm italic",
+                difference > 0 && "text-success-400",
+                difference < 0 && "text-danger-400",
               )}
             >
-              ({formattedValue} {differenceText})
+              ({comparisonText})
             </p>
           </div>
         )}

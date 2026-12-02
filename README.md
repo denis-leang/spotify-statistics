@@ -20,13 +20,12 @@
         <li><a href="#charts">Charts</a></li>
         <li><a href="#state-management">State Management</a></li>
         <li><a href="#fonts">Fonts</a></li>
-        <li><a href="separation-of-concerns-principles">Separation of concerns principles</a></li>
+        <li><a href="#separation-of-concerns-principles">Separation of concerns principles</a></li>
         <li><a href="#automation">Automation</a></li>
       </ul>
     </li>
     <li><a href="#running-the-development-server">Running the Development Server</a>
       <ul>
-        <li><a href="#modify-the-nextconfigjs-file">Modify the `next.config.js` File</a></li>
         <li><a href="#installing-the-dependencies">Installing the Dependencies</a></li>
         <li><a href="#starting-the-server">Starting the Server</a></li>
       </ul>
@@ -44,6 +43,8 @@ Spotify introduced "Spotify Wrapped" as a yearly summary of a user's listening h
 This project is a dynamic Spotify dashboard built with **React** and **TypeScript**, aimed at providing deeper insights into your listening habits. The dashboard can be accessed here: [https://denis-leang.github.io/spotify-statistics/](https://denis-leang.github.io/spotify-statistics/).
 
 The website leverages the [Last.fm API](https://www.last.fm/api) to fetch your "scrobbles" (listened tracks) and the [Spotify API](https://developer.spotify.com/documentation/web-api) to process and validate data (e.g., verifying album, artist, and track names). The data is updated automatically every 15 minutes to reflect your most recent listening habits.
+
+The dashboard shows all dates and times in the time zone of your browser, and it works on mobile screens.
 
 ---
 
@@ -63,7 +64,7 @@ Once your dataset is ready:
 1. Replace the existing `spotify_data.json` file in the `public/data` folder with your processed JSON file.
 2. Keep the same filename (`spotify_data.json`) to ensure compatibility with the application.
 
-**Note:** The `archive` folder contains a static backup of the initial dataset. This is useful for reference since the main JSON file is automatically modified during periodic updates.
+**Note:** The `data/archive` folder contains a static backup of the initial dataset. It is outside the `public` folder, so it is not deployed with the website. This is useful for reference since the main JSON file is automatically modified during periodic updates.
 
 ### Setting Up Secrets
 
@@ -137,52 +138,22 @@ The code follows the principles of the MVC (Model-View-Controller) design patter
 ### Automation
 
 The project is fully automated:
-1. **Data Fetching and Processing**: The `update_data.py` script fetches and preprocesses the latest scrobbles from Last.fm and updates the JSON file.
+1. **Data Fetching and Processing**: The `update_data.py` script fetches the latest scrobbles from Last.fm and adds them to the JSON file. It finds the duration of each play in this order:
+   - A previous play of the same track in the dataset.
+   - The Spotify search API.
+   - The Last.fm `track.getInfo` API.
+
+   Each run also tries to find the duration of older plays that do not have one. If Last.fm fails, the script does not save a partial result. If nothing changed, the script does not write the file.
 2. **GitHub Actions Workflow**: The `update-data.yml` workflow runs every 15 minutes to:
    - Fetch the latest data.
-   - Commit and push changes to the repository.
-3. **Automatic Deployment**: A second workflow (`deploy-website.yml`) redeploys the website whenever new data is committed.
+   - Commit and push changes to the repository, only if the data changed.
+3. **Automatic Deployment**: A second workflow (`deploy.yml`) redeploys the website after each push to `main` and after each successful data update.
 
 ---
 
 ## Running the Development Server
 
-Follow these steps to run the development server locally:
-
-### Modify the `next.config.js` File
-
-Update your `next.config.js` file with the following configuration. This file is not meant to be changed frequently and should be kept like this locally:
-
-```javascript
-/** @type {import('next').NextConfig} */
-const nextConfig = {
-    /**
-     * Enable static exports for the App Router.
-     *
-     * @see https://nextjs.org/docs/app/building-your-application/deploying/static-exports
-     */
-    output: "export",
-
-    /**
-     * Set base path. This is the slug of your GitHub repository.
-     *
-     * @see https://nextjs.org/docs/app/api-reference/next-config-js/basePath
-     */
-    basePath: "",
-
-    /**
-     * Disable server-based image optimization. Next.js does not support
-     * dynamic features with static exports.
-     *
-     * @see https://nextjs.org/docs/app/api-reference/components/image#unoptimized
-     */
-    images: {
-      unoptimized: true,
-    },
-};
-
-module.exports = nextConfig;
-```
+Follow these steps to run the development server locally.
 
 ### Installing the dependencies
 
@@ -199,3 +170,5 @@ You can use one of them `npm`, `yarn`, `pnpm`, `bun`, Example using `npm`:
 ```bash
 npm run dev
 ```
+
+Then open [http://localhost:3000/spotify-statistics](http://localhost:3000/spotify-statistics). The base path is set in `next.config.js` and you do not need to change it.

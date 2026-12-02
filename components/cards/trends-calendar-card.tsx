@@ -28,12 +28,14 @@ export function TrendsCalendarCard({
       </CardHeader>
       <Divider />
       <CardBody className="p-0">
-        <div className="w-full h-full pt-6 flex items-center justify-center">
+        <div className="w-full pt-6 overflow-x-auto">
           {isLoading ? (
-            <Spinner color="white" />
+            <div className="h-[250px] flex items-center justify-center">
+              <Spinner color="white" />
+            </div>
           ) : (
             <ListeningCalendarChart
-              className="w-full h-[250px]"
+              className="w-full min-w-[720px] h-[250px]"
               data={data}
               year={year}
             />

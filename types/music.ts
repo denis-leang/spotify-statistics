@@ -8,6 +8,10 @@ export interface Track {
   skipped: boolean;
 }
 
+export interface Play extends Track {
+  playedAt: Date;
+}
+
 export interface TrackAggregate {
   track_name: string;
   artist_name: string;

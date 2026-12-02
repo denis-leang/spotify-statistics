@@ -5,26 +5,29 @@ on:
     - cron: "*/15 * * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: update-spotify-data
+  cancel-in-progress: false
+
 jobs:
   update-spotify-data:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Check out the repository
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      # Step 2: Set up Python
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.12"
 
-      # Step 3: Install dependencies
       - name: Install dependencies
-        run: pip install polars requests
+        run: pip install requests
 
-      # Step 4: Run the update script
       - name: Update Spotify Data
         env:
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
@@ -33,11 +36,14 @@ jobs:
           LASTFM_USERNAME: ${{ secrets.LASTFM_USERNAME }}
         run: python update_data.py
 
-      # Step 5: Commit and push changes
       - name: Commit and push changes
         run: |
-          git config --global user.name "GitHub Actions"
-          git config --global user.email "actions@github.com"
+          if git diff --quiet -- public/data/spotify_data.json; then
+            echo "No data changes to commit"
+            exit 0
+          fi
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
           git add public/data/spotify_data.json
           git commit -m "[AUTO] Updated data"
           git push

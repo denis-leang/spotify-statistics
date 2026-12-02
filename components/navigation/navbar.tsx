@@ -9,95 +9,117 @@ import {
   NavbarMenu,
   NavbarMenuItem,
 } from "@heroui/navbar";
-import { Link } from "@heroui/link";
+import { Divider } from "@heroui/react";
 import { link as linkStyles } from "@heroui/theme";
 import NextLink from "next/link";
+import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { useState } from "react";
 
 import { RabbitIcon } from "../icons/general-icons";
+
+import { isActivePath, SIDEBAR_SECTIONS } from "./sidebar-sections";
 
 import { siteConfig } from "@/config/site";
 import { ThemeSwitch } from "@/components/theme-switch";
 
 export const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const handleMenuToggle = () => setIsMenuOpen(!isMenuOpen);
-  const handleMenuItemClick = () => setIsMenuOpen(false);
+  const pathname = usePathname();
+  const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <>
-      <NextUINavbar
-        isBordered
-        className="bg-primary-900"
-        maxWidth="xl"
-        position="sticky"
-      >
-        <NavbarContent className="flex-[1] sm:flex-[1]" justify="start">
-          <NavbarBrand as="li" className="gap-3 max-w-fit">
-            <NextLink
-              className="flex justify-start items-center gap-1"
-              href="https://denis-leang.github.io/"
+    <NextUINavbar
+      isBordered
+      className="bg-primary-900"
+      isMenuOpen={isMenuOpen}
+      maxWidth="xl"
+      position="sticky"
+      onMenuOpenChange={setIsMenuOpen}
+    >
+      <NavbarContent className="flex-[1]" justify="start">
+        <NavbarBrand as="li" className="gap-3 max-w-fit">
+          <a
+            className="flex justify-start items-center gap-1"
+            href="https://denis-leang.github.io/"
+          >
+            <RabbitIcon />
+            <p className="font-bold text-inherit">denis.leang</p>
+          </a>
+        </NavbarBrand>
+      </NavbarContent>
+
+      <NavbarContent className="hidden lg:flex flex-[4]" justify="center">
+        <ul className="bg-primary-700 border-primary-600 flex gap-12 justify-start h-[70%] items-center rounded-full border-2 px-4">
+          {siteConfig.navItems.map((item) => (
+            <NavbarItem
+              key={item.label}
+              className="flex items-center justify-center"
             >
-              <RabbitIcon />
-              <p className="font-bold text-inherit">denis.leang</p>
-            </NextLink>
-          </NavbarBrand>
-        </NavbarContent>
-
-        <NavbarContent className="flex-[4] sm:flex-[4]" justify="center">
-          <ul className="bg-primary-700 border-primary-600 hidden lg:flex gap-12 justify-start h-[70%] items-center rounded-full border-2 ">
-            {siteConfig.navItems.map((item, index) => (
-              <NavbarItem
-                key={item.label}
+              <a
                 className={clsx(
-                  "flex items-center justify-center",
-                  index === 0 ? "pl-4" : "",
-                  index === siteConfig.navItems.length - 1 ? "pr-4" : "",
+                  linkStyles({ color: "foreground" }),
+                  "text-center font-bold hover:text-primary-300",
                 )}
+                href={item.href}
               >
-                <NextLink
-                  className={clsx(
-                    linkStyles({ color: "foreground" }),
-                    "data-[active=true]:text-primary data-[active=true]:font-medium text-center font-bold hover:text-primary-300",
-                  )}
-                  href={item.href}
-                >
-                  {item.label}
-                </NextLink>
-              </NavbarItem>
-            ))}
-          </ul>
-        </NavbarContent>
+                {item.label}
+              </a>
+            </NavbarItem>
+          ))}
+        </ul>
+      </NavbarContent>
 
-        <NavbarContent className="flex-[1] sm:flex-[1]" justify="end">
-          <NavbarItem className="hidden sm:flex gap-2">
-            <ThemeSwitch />
-          </NavbarItem>
-        </NavbarContent>
-
-        <NavbarContent className="sm:hidden basis-1 pl-4" justify="end">
+      <NavbarContent className="flex-[1] gap-2" justify="end">
+        <NavbarItem className="flex">
           <ThemeSwitch />
-          <NavbarMenuToggle onClick={handleMenuToggle} />
-        </NavbarContent>
+        </NavbarItem>
+        <NavbarMenuToggle
+          aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+          className="lg:hidden"
+        />
+      </NavbarContent>
 
-        <NavbarMenu>
-          <div className="mx-4 mt-2 flex flex-col gap-2">
-            {siteConfig.navItems.map((item, index) => (
-              <NavbarMenuItem key={`${item}-${index}`}>
-                <Link
-                  className="text-foreground"
-                  href={item.href}
-                  size="lg"
-                  onPress={handleMenuItemClick}
+      <NavbarMenu className="bg-primary-900">
+        <div className="mx-4 mt-2 flex flex-col gap-2">
+          {SIDEBAR_SECTIONS.map((section) => (
+            <div
+              key={section.category}
+              className="flex flex-col gap-2 md:hidden"
+            >
+              <p className="text-sm text-foreground font-bold">
+                {section.category}
+              </p>
+              {section.items.map((item) => (
+                <NavbarMenuItem
+                  key={item.href}
+                  isActive={isActivePath(pathname, item.href)}
                 >
-                  {item.label}
-                </Link>
-              </NavbarMenuItem>
-            ))}
-          </div>
-        </NavbarMenu>
-      </NextUINavbar>
-    </>
+                  <NextLink
+                    className={clsx(
+                      "flex items-center gap-2 text-lg text-foreground",
+                      isActivePath(pathname, item.href) && "font-bold",
+                    )}
+                    href={item.href}
+                    onClick={closeMenu}
+                  >
+                    {item.icon}
+                    {item.label}
+                  </NextLink>
+                </NavbarMenuItem>
+              ))}
+              <Divider />
+            </div>
+          ))}
+          {siteConfig.navItems.map((item) => (
+            <NavbarMenuItem key={item.label}>
+              <a className="text-lg text-foreground" href={item.href}>
+                {item.label}
+              </a>
+            </NavbarMenuItem>
+          ))}
+        </div>
+      </NavbarMenu>
+    </NextUINavbar>
   );
 };

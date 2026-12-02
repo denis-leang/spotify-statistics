@@ -4,10 +4,10 @@
 
 @font-face {
     font-family: "Roboto";
-    src: url("/fonts/roboto.ttf");
+    src: url("./fonts/roboto.ttf");
 }
 
 @font-face {
     font-family: "Lora";
-    src: url("/fonts/lora.ttf");
+    src: url("./fonts/lora.ttf");
 }

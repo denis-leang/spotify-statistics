@@ -1,3 +1,5 @@
+const basePath = "/spotify-statistics";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     /**
@@ -12,7 +14,11 @@ const nextConfig = {
      *
      * @see https://nextjs.org/docs/app/api-reference/next-config-js/basePath
      */
-    basePath: "/spotify-statistics",
+    basePath,
+
+    env: {
+      NEXT_PUBLIC_BASE_PATH: basePath,
+    },
 
     /**
      * Disable server-based image optimization. Next.js does not support
