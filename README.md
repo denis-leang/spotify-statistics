@@ -143,11 +143,11 @@ The project is fully automated:
    - The Spotify search API.
    - The Last.fm `track.getInfo` API.
 
-   Each run also tries to find the duration of older plays that do not have one. If Last.fm fails, the script does not save a partial result. If nothing changed, the script does not write the file.
+   Each run also tries to find the duration of older plays that do not have one. When neither Spotify nor Last.fm knows a track, the script adds it to `data/unresolved_tracks.json` and does not look it up again. Delete an entry to look it up again. If Last.fm fails, the script does not save a partial result. If nothing changed, the script does not write the file.
 2. **GitHub Actions Workflow**: The `update-data.yml` workflow runs every 15 minutes to:
    - Fetch the latest data.
    - Commit and push changes to the repository, only if the data changed.
-3. **Automatic Deployment**: A second workflow (`deploy.yml`) redeploys the website after each push to `main` and after each successful data update.
+3. **Automatic Deployment**: A second workflow (`deploy.yml`) redeploys the website after each push to `main`. The update workflow starts it only when the plays changed.
 
 ---
 

@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: update-spotify-data
@@ -37,13 +38,23 @@ jobs:
         run: python update_data.py
 
       - name: Commit and push changes
+        id: commit
         run: |
-          if git diff --quiet -- public/data/spotify_data.json; then
+          if [ -z "$(git status --porcelain -- public/data data)" ]; then
             echo "No data changes to commit"
             exit 0
           fi
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
-          git add public/data/spotify_data.json
+          git add public/data data
           git commit -m "[AUTO] Updated data"
           git push
+          if ! git diff --quiet HEAD~1 HEAD -- public/data; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy website
+        if: steps.commit.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref "${{ github.ref_name }}"

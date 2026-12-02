@@ -15,6 +15,7 @@ LASTFM_API_KEY = os.getenv("LASTFM_API_KEY")
 LASTFM_USERNAME = os.getenv("LASTFM_USERNAME")
 
 SPOTIFY_DATA_PATH = "public/data/spotify_data.json"
+UNRESOLVED_TRACKS_PATH = "data/unresolved_tracks.json"
 LASTFM_API_URL = "https://ws.audioscrobbler.com/2.0/"
 LASTFM_PAGE_SIZE = 200
 REQUEST_TIMEOUT_SECONDS = 30
@@ -41,10 +42,25 @@ def save_plays(plays):
         json.dump(plays, file, ensure_ascii=False, separators=(",", ":"))
 
 
+def load_unresolved_tracks():
+    try:
+        with open(UNRESOLVED_TRACKS_PATH, encoding="utf-8") as file:
+            return {tuple(key) for key in json.load(file)}
+    except FileNotFoundError:
+        return set()
+
+
+def save_unresolved_tracks(keys):
+    os.makedirs(os.path.dirname(UNRESOLVED_TRACKS_PATH), exist_ok=True)
+    with open(UNRESOLVED_TRACKS_PATH, "w", encoding="utf-8") as file:
+        json.dump(sorted(list(key) for key in keys), file, ensure_ascii=False, indent=1)
+        file.write("\n")
+
+
 def build_track_cache(plays):
     cache = {}
     for play in plays:
-        if play.get("duration"):
+        if play.get("duration") and not play.get("skipped"):
             cache[track_key(play["track_name"], play["artist_name"])] = {
                 "duration": play["duration"],
                 "spotify_track_uri": play.get("spotify_track_uri") or "",
@@ -120,19 +136,25 @@ def to_plays(scrobbles):
 class SpotifyClient:
     def __init__(self):
         self.token = None
-        self.enabled = bool(SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET)
+        self.last_search_answered = False
+        self.configured = bool(SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET)
+        self.enabled = self.configured
         if not self.enabled:
             logging.warning("Spotify credentials are missing. Spotify lookups are disabled.")
             return
-        response = requests.post(
-            "https://accounts.spotify.com/api/token",
-            data={
-                "grant_type": "client_credentials",
-                "client_id": SPOTIFY_CLIENT_ID,
-                "client_secret": SPOTIFY_CLIENT_SECRET,
-            },
-            timeout=REQUEST_TIMEOUT_SECONDS,
-        )
+        try:
+            response = requests.post(
+                "https://accounts.spotify.com/api/token",
+                data={
+                    "grant_type": "client_credentials",
+                    "client_id": SPOTIFY_CLIENT_ID,
+                    "client_secret": SPOTIFY_CLIENT_SECRET,
+                },
+                timeout=REQUEST_TIMEOUT_SECONDS,
+            )
+        except requests.RequestException as error:
+            self.disable(f"token request failed: {error}")
+            return
         if response.status_code == 200:
             self.token = response.json()["access_token"]
         else:
@@ -143,20 +165,26 @@ class SpotifyClient:
         self.enabled = False
 
     def search(self, track_name, artist_name):
+        self.last_search_answered = False
         if not self.enabled:
             return None
-        response = requests.get(
-            "https://api.spotify.com/v1/search",
-            headers={"Authorization": f"Bearer {self.token}"},
-            params={"q": f"track:{track_name} artist:{artist_name}", "type": "track", "limit": 1},
-            timeout=REQUEST_TIMEOUT_SECONDS,
-        )
+        try:
+            response = requests.get(
+                "https://api.spotify.com/v1/search",
+                headers={"Authorization": f"Bearer {self.token}"},
+                params={"q": f"track:{track_name} artist:{artist_name}", "type": "track", "limit": 1},
+                timeout=REQUEST_TIMEOUT_SECONDS,
+            )
+        except requests.RequestException as error:
+            self.disable(f"search failed: {error}")
+            return None
         if response.status_code in (401, 403, 429):
             self.disable(f"search returned HTTP {response.status_code}")
             return None
         if response.status_code != 200:
             logging.warning(f"Spotify search returned HTTP {response.status_code} for {track_name} by {artist_name}")
             return None
+        self.last_search_answered = True
         items = response.json().get("tracks", {}).get("items", [])
         if not items:
             logging.info(f"Track not found on Spotify: {track_name} by {artist_name}")
@@ -177,15 +205,15 @@ def get_lastfm_duration(track_name, artist_name):
         data = lastfm_get({"method": "track.getInfo", "track": track_name, "artist": artist_name, "autocorrect": 1})
     except (LastFmError, requests.RequestException) as error:
         logging.warning(f"Last.fm track.getInfo failed for {track_name} by {artist_name}: {error}")
-        return 0
+        return None
     return int(data.get("track", {}).get("duration") or 0)
 
 
 class DurationResolver:
-    def __init__(self, cache, spotify):
+    def __init__(self, cache, spotify, unresolved):
         self.cache = cache
         self.spotify = spotify
-        self.unresolved = set()
+        self.unresolved = unresolved
         self.lookups = 0
 
     def resolve(self, play):
@@ -201,10 +229,12 @@ class DurationResolver:
         if spotify_track:
             play.update(spotify_track)
         else:
-            play["duration"] = get_lastfm_duration(play["track_name"], play["artist_name"])
+            lastfm_duration = get_lastfm_duration(play["track_name"], play["artist_name"])
+            play["duration"] = lastfm_duration or 0
+            if lastfm_duration == 0 and (self.spotify.last_search_answered or not self.spotify.configured):
+                self.unresolved.add(key)
 
         if not play["duration"]:
-            self.unresolved.add(key)
             return False
         self.cache[key] = {"duration": play["duration"], "spotify_track_uri": play["spotify_track_uri"]}
         return True
@@ -228,9 +258,14 @@ def main():
     missing = [play for play in added + plays if not play.get("duration")]
     filled = 0
     if missing:
-        resolver = DurationResolver(build_track_cache(plays), SpotifyClient())
+        unresolved = load_unresolved_tracks()
+        known_unresolved = len(unresolved)
+        resolver = DurationResolver(build_track_cache(plays), SpotifyClient(), unresolved)
         filled = sum(1 for play in missing if resolver.resolve(play))
         logging.info(f"Found the duration of {filled} of {len(missing)} plays with {resolver.lookups} remote lookups")
+        if len(unresolved) != known_unresolved:
+            save_unresolved_tracks(unresolved)
+            logging.info(f"{len(unresolved)} tracks have no known duration and are not looked up again")
 
     logging.info(f"New plays: {len(added)}")
     if new_plays is None and not filled:

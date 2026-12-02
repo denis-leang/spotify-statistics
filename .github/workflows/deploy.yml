@@ -9,14 +9,8 @@ on:
   push:
     branches: ["main"]
 
-  # Allows you to run this workflow manually from the Actions tab
+  # Runs manually from the Actions tab, and from update-data.yml when the data changed
   workflow_dispatch:
-
-  # Trigger this workflow when update-data.yml completes successfully
-  workflow_run:
-    workflows: ["Update Spotify Data"]
-    types:
-      - completed
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
@@ -33,7 +27,6 @@ concurrency:
 jobs:
   # Build job
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
