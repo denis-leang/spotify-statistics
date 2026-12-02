@@ -37,9 +37,19 @@ def load_plays():
         return json.load(file)
 
 
+def write_json(path, data, **options):
+    directory = os.path.dirname(path)
+    os.makedirs(directory, exist_ok=True)
+    temporary_path = f"{path}.tmp"
+    with open(temporary_path, "w", encoding="utf-8") as file:
+        json.dump(data, file, ensure_ascii=False, **options)
+        if options.get("indent") is not None:
+            file.write("\n")
+    os.replace(temporary_path, path)
+
+
 def save_plays(plays):
-    with open(SPOTIFY_DATA_PATH, "w", encoding="utf-8") as file:
-        json.dump(plays, file, ensure_ascii=False, separators=(",", ":"))
+    write_json(SPOTIFY_DATA_PATH, plays, separators=(",", ":"))
 
 
 def load_unresolved_tracks():
@@ -51,10 +61,7 @@ def load_unresolved_tracks():
 
 
 def save_unresolved_tracks(keys):
-    os.makedirs(os.path.dirname(UNRESOLVED_TRACKS_PATH), exist_ok=True)
-    with open(UNRESOLVED_TRACKS_PATH, "w", encoding="utf-8") as file:
-        json.dump(sorted(list(key) for key in keys), file, ensure_ascii=False, indent=1)
-        file.write("\n")
+    write_json(UNRESOLVED_TRACKS_PATH, sorted(list(key) for key in keys), indent=1)
 
 
 def build_track_cache(plays):

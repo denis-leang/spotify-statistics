@@ -39,22 +39,25 @@ jobs:
 
       - name: Commit and push changes
         id: commit
+        if: ${{ !cancelled() }}
         run: |
-          if [ -z "$(git status --porcelain -- public/data data)" ]; then
+          git add public/data data
+          if git diff --cached --quiet; then
             echo "No data changes to commit"
             exit 0
           fi
+          plays_changed=false
+          if ! git diff --cached --quiet -- public/data; then
+            plays_changed=true
+          fi
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
-          git add public/data data
           git commit -m "[AUTO] Updated data"
           git push
-          if ! git diff --quiet HEAD~1 HEAD -- public/data; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          fi
+          echo "deploy=$plays_changed" >> "$GITHUB_OUTPUT"
 
       - name: Deploy website
-        if: steps.commit.outputs.deploy == 'true'
+        if: ${{ !cancelled() && steps.commit.outputs.deploy == 'true' && github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploy.yml --ref "${{ github.ref_name }}"
+        run: gh workflow run deploy.yml --ref main
